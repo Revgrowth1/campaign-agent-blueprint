@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Autonomous Campaign Agent - Architecture Blueprint</title>
+
+    <!-- Fonts: Archivo Black (display) + Space Grotesk (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           VIEWPORT FITTING: MANDATORY BASE STYLES
+           =========================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        html {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            max-height: 100%;
+            overflow: hidden;
+            padding: var(--slide-padding);
+        }
+
+        :root {
+            --title-size: clamp(1.5rem, 5vw, 4rem);
+            --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+            --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+            --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+            --small-size: clamp(0.65rem, 1vw, 0.875rem);
+            --slide-padding: clamp(1rem, 4vw, 4rem);
+            --content-gap: clamp(0.5rem, 2vw, 2rem);
+            --element-gap: clamp(0.25rem, 1vw, 1rem);
+        }
+
+        .card, .container, .content-box {
+            max-width: min(90vw, 1000px);
+            max-height: min(80vh, 700px);
+        }
+
+        .feature-list, .bullet-list {
+            gap: clamp(0.4rem, 1vh, 1rem);
+        }
+
+        .feature-list li, .bullet-list li {
+            font-size: var(--body-size);
+            line-height: 1.4;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            gap: clamp(0.5rem, 1.5vw, 1rem);
+        }
+
+        img, .image-container {
+            max-width: 100%;
+            max-height: min(50vh, 400px);
+            object-fit: contain;
+        }
+
+        @media (max-height: 700px) {
+            :root {
+                --slide-padding: clamp(0.75rem, 3vw, 2rem);
+                --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+                --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+                --h2-size: clamp(1rem, 3vw, 1.75rem);
+            }
+        }
+
+        @media (max-height: 600px) {
+            :root {
+                --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+                --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+                --title-size: clamp(1.1rem, 4vw, 2rem);
+                --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+            }
+            .nav-dots, .keyboard-hint, .decorative {
+                display: none;
+            }
+        }
+
+        @media (max-height: 500px) {
+            :root {
+                --slide-padding: clamp(0.4rem, 2vw, 1rem);
+                --title-size: clamp(1rem, 3.5vw, 1.5rem);
+                --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+                --body-size: clamp(0.65rem, 1vw, 0.85rem);
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --title-size: clamp(1.25rem, 7vw, 2.5rem);
+            }
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+            html {
+                scroll-behavior: auto;
+            }
+        }
+
+        /* ===========================================
+           BOLD SIGNAL THEME
+           =========================================== */
+        :root {
+            --bg-primary: #111111;
+            --bg-gradient: linear-gradient(135deg, #111111 0%, #1a1a1a 50%, #111111 100%);
+            --card-bg: #FF5722;
+            --card-bg-alt: #FF7043;
+            --text-primary: #ffffff;
+            --text-secondary: #9a9a9a;
+            --text-on-card: #111111;
+            --accent: #FF5722;
+            --accent-dim: rgba(255, 87, 34, 0.15);
+            --accent-glow: rgba(255, 87, 34, 0.4);
+
+            --font-display: 'Archivo Black', sans-serif;
+            --font-body: 'Space Grotesk', sans-serif;
+
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.6s;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===========================================
+           ANIMATIONS
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal:nth-child(1) { transition-delay: 0.1s; }
+        .reveal:nth-child(2) { transition-delay: 0.2s; }
+        .reveal:nth-child(3) { transition-delay: 0.3s; }
+        .reveal:nth-child(4) { transition-delay: 0.4s; }
+        .reveal:nth-child(5) { transition-delay: 0.5s; }
+
+        .reveal-scale {
+            opacity: 0;
+            transform: scale(0.92);
+            transition: opacity 0.8s var(--ease-out-expo),
+                        transform 0.8s var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal-scale {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ===========================================
+           PROGRESS BAR
+           =========================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent);
+            z-index: 1000;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* ===========================================
+           NAVIGATION DOTS
+           =========================================== */
+        .nav-dots {
+            position: fixed;
+            right: clamp(12px, 2vw, 24px);
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(6px, 1vh, 12px);
+            z-index: 100;
+        }
+
+        .nav-dot {
+            width: clamp(6px, 0.6vw, 10px);
+            height: clamp(6px, 0.6vw, 10px);
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            padding: 0;
+        }
+
+        .nav-dot.active {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+            transform: scale(1.3);
+        }
+
+        .nav-dot:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* ===========================================
+           SLIDE NUMBER
+           =========================================== */
+        .slide-number {
+            position: absolute;
+            top: var(--slide-padding);
+            left: var(--slide-padding);
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 8rem);
+            color: rgba(255, 255, 255, 0.04);
+            line-height: 1;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===========================================
+           LAYOUT HELPERS
+           =========================================== */
+        .slide-content {
+            z-index: 1;
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: var(--title-size);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: var(--h2-size);
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+        }
+
+        h3 {
+            font-family: var(--font-display);
+            font-size: var(--h3-size);
+            line-height: 1.2;
+        }
+
+        p, li {
+            font-family: var(--font-body);
+            font-size: var(--body-size);
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .accent-text {
+            color: var(--accent);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: clamp(2px, 0.3vw, 4px) clamp(8px, 1vw, 14px);
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-radius: 4px;
+            font-size: var(--small-size);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* ===========================================
+           BOLD SIGNAL CARD
+           Colored card as the focal point
+           =========================================== */
+        .accent-card {
+            background: var(--card-bg);
+            border-radius: clamp(8px, 1.5vw, 16px);
+            padding: clamp(1rem, 3vw, 2.5rem);
+            color: var(--text-on-card);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .accent-card h2,
+        .accent-card h3 {
+            color: var(--text-on-card);
+        }
+
+        .accent-card p {
+            color: rgba(17, 17, 17, 0.75);
+        }
+
+        /* ===========================================
+           PIPELINE DIAGRAM (CSS-only)
+           =========================================== */
+        .pipeline {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(2px, 0.5vh, 6px);
+            width: 100%;
+            max-width: min(90vw, 700px);
+        }
+
+        .pipeline-phase {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 1.5vw, 16px);
+            padding: clamp(6px, 1vh, 12px) clamp(10px, 2vw, 20px);
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .pipeline-phase:hover {
+            background: rgba(255, 87, 34, 0.08);
+            transform: translateX(4px);
+        }
+
+        .pipeline-phase .phase-id {
+            font-family: var(--font-display);
+            font-size: var(--small-size);
+            color: var(--accent);
+            min-width: clamp(16px, 3vw, 28px);
+            text-align: center;
+        }
+
+        .pipeline-phase .phase-name {
+            font-family: var(--font-body);
+            font-size: var(--body-size);
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .pipeline-phase .phase-desc {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            margin-left: auto;
+            text-align: right;
+            max-width: 40%;
+        }
+
+        .pipeline-arrow {
+            text-align: center;
+            color: rgba(255, 87, 34, 0.3);
+            font-size: var(--small-size);
+            line-height: 1;
+        }
+
+        .loop-indicator {
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 1vw, 12px);
+            margin-top: clamp(4px, 0.5vh, 8px);
+            padding: clamp(6px, 1vh, 10px) clamp(10px, 2vw, 20px);
+            background: rgba(255, 87, 34, 0.06);
+            border-radius: 8px;
+            border: 1px dashed rgba(255, 87, 34, 0.3);
+        }
+
+        .loop-indicator span {
+            font-size: var(--small-size);
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        /* ===========================================
+           PHASE CARDS
+           =========================================== */
+        .phase-grid {
+            display: grid;
+            gap: clamp(8px, 1.5vw, 16px);
+        }
+
+        .phase-grid.cols-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .phase-grid.cols-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @media (max-width: 700px) {
+            .phase-grid.cols-3,
+            .phase-grid.cols-4 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .phase-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: clamp(6px, 1vw, 12px);
+            padding: clamp(10px, 2vw, 20px);
+            border-top: 3px solid var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .phase-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-2px);
+        }
+
+        .phase-card .phase-label {
+            font-family: var(--font-display);
+            font-size: var(--small-size);
+            color: var(--accent);
+            margin-bottom: clamp(4px, 0.5vh, 8px);
+        }
+
+        .phase-card h3 {
+            font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+            margin-bottom: clamp(4px, 0.5vh, 8px);
+        }
+
+        .phase-card p {
+            font-size: var(--small-size);
+            line-height: 1.5;
+        }
+
+        /* ===========================================
+           GATE LIST (Safety slide)
+           =========================================== */
+        .gate-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: clamp(8px, 1.5vw, 16px);
+            list-style: none;
+        }
+
+        @media (max-width: 600px) {
+            .gate-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .gate-item {
+            display: flex;
+            align-items: flex-start;
+            gap: clamp(8px, 1vw, 14px);
+            padding: clamp(10px, 1.5vw, 16px);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .gate-icon {
+            font-size: clamp(1rem, 2vw, 1.4rem);
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .gate-item .gate-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: var(--body-size);
+            display: block;
+        }
+
+        .gate-item .gate-desc {
+            color: var(--text-secondary);
+            font-size: var(--small-size);
+            line-height: 1.4;
+        }
+
+        /* ===========================================
+           MULTI-CLIENT DIAGRAM
+           =========================================== */
+        .multi-client-layout {
+            display: flex;
+            align-items: center;
+            gap: clamp(16px, 3vw, 40px);
+            justify-content: center;
+        }
+
+        .client-stack {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(6px, 1vh, 10px);
+        }
+
+        .client-block {
+            padding: clamp(8px, 1.5vw, 14px) clamp(14px, 2vw, 24px);
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            font-size: var(--small-size);
+            font-weight: 500;
+            color: var(--text-primary);
+            border-left: 3px solid var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .client-block:hover {
+            background: rgba(255, 87, 34, 0.08);
+        }
+
+        .client-block.inactive {
+            opacity: 0.35;
+            border-left-color: var(--text-secondary);
+        }
+
+        .agent-core {
+            padding: clamp(16px, 3vw, 30px);
+            background: var(--card-bg);
+            border-radius: clamp(8px, 1.5vw, 16px);
+            color: var(--text-on-card);
+            text-align: center;
+            font-family: var(--font-display);
+            font-size: var(--h3-size);
+            min-width: clamp(80px, 12vw, 160px);
+        }
+
+        .arrow-connector {
+            font-size: clamp(1rem, 2vw, 1.5rem);
+            color: var(--text-secondary);
+        }
+
+        .output-stack {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(6px, 1vh, 10px);
+        }
+
+        .output-block {
+            padding: clamp(8px, 1.5vw, 14px) clamp(14px, 2vw, 24px);
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            font-size: var(--small-size);
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* ===========================================
+           INTELLIGENCE LOOP VISUAL
+           =========================================== */
+        .loop-visual {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(8px, 1.5vh, 16px);
+            max-width: min(90vw, 600px);
+        }
+
+        .loop-step {
+            display: flex;
+            align-items: center;
+            gap: clamp(10px, 2vw, 20px);
+        }
+
+        .loop-step .step-marker {
+            width: clamp(32px, 4vw, 48px);
+            height: clamp(32px, 4vw, 48px);
+            background: var(--accent-dim);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: var(--small-size);
+            color: var(--accent);
+            flex-shrink: 0;
+            border: 2px solid rgba(255, 87, 34, 0.3);
+        }
+
+        .loop-step .step-content h3 {
+            font-size: clamp(0.8rem, 1.5vw, 1rem);
+            margin-bottom: 2px;
+        }
+
+        .loop-step .step-content p {
+            font-size: var(--small-size);
+        }
+
+        .loop-connector {
+            width: 2px;
+            height: clamp(8px, 1.5vh, 16px);
+            background: rgba(255, 87, 34, 0.2);
+            margin-left: clamp(15px, 2vw, 23px);
+        }
+
+        /* ===========================================
+           CTA SLIDE
+           =========================================== */
+        .cta-button {
+            display: inline-block;
+            padding: clamp(12px, 2vw, 18px) clamp(24px, 4vw, 48px);
+            background: var(--card-bg);
+            color: var(--text-on-card);
+            font-family: var(--font-display);
+            font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .cta-button:hover {
+            background: var(--card-bg-alt);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .cta-sub {
+            margin-top: var(--element-gap);
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+        }
+
+        /* ===========================================
+           GRID BACKGROUND PATTERN
+           =========================================== */
+        .grid-bg {
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: clamp(30px, 5vw, 60px) clamp(30px, 5vw, 60px);
+        }
+
+        /* ===========================================
+           GRADIENT ACCENT CORNER
+           =========================================== */
+        .slide::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: clamp(150px, 30vw, 400px);
+            height: clamp(150px, 30vw, 400px);
+            background: radial-gradient(ellipse at 100% 100%, rgba(255, 87, 34, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===========================================
+           KEYBOARD HINT
+           =========================================== */
+        .keyboard-hint {
+            position: fixed;
+            bottom: clamp(12px, 2vh, 24px);
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: var(--small-size);
+            color: rgba(255, 255, 255, 0.15);
+            z-index: 100;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .keyboard-hint.hidden {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Progress bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation dots -->
+    <nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+
+    <!-- Keyboard hint -->
+    <div class="keyboard-hint" id="keyboardHint">Arrow keys or scroll to navigate</div>
+
+    <!-- ============================================
+         SLIDE 1: TITLE
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Title">
+        <div class="slide-number">01</div>
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Architecture Blueprint</span>
+            <h1 class="reveal" style="max-width: min(90vw, 800px);">The Autonomous Campaign Agent</h1>
+            <p class="reveal" style="font-size: var(--h3-size); color: var(--text-secondary); margin-top: var(--element-gap); max-width: min(80vw, 600px);">
+                AI-powered cold email at scale - from capacity planning to campaign launch, running autonomously.
+            </p>
+            <p class="reveal" style="margin-top: var(--content-gap); font-size: var(--small-size); color: var(--text-secondary);">
+                RevGrowth
+            </p>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 2: THE PROBLEM
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="The Problem">
+        <div class="slide-number">02</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">The Problem</span>
+            <h2 class="reveal">Manual campaign ops hit a wall at 3 clients.</h2>
+            <p class="reveal" style="margin-top: var(--content-gap); max-width: min(85vw, 650px);">
+                Every new client adds linear operational load. More spreadsheets, more manual sends, more things to forget. The ceiling is the operator's attention span.
+            </p>
+            <div class="reveal accent-card" style="margin-top: var(--content-gap); max-width: min(90vw, 700px);">
+                <p style="font-size: var(--body-size); font-weight: 500; color: var(--text-on-card); line-height: 1.7;">
+                    Every Monday morning, someone has to: audit capacity across every workspace, score which segments to target next, select the right offer for each audience, acquire and enrich leads, build campaigns, decide whether to launch or hold, then report what happened. <strong>For every client.</strong>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 3: THE VISION
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="The Vision">
+        <div class="slide-number">03</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">The Vision</span>
+            <h2 class="reveal">Humans set strategy.<br>The agent executes tactics.</h2>
+            <p class="reveal" style="margin-top: var(--content-gap); max-width: min(85vw, 600px);">
+                Configuration encodes the strategy - which segments to target, which offers to send, how aggressive to be. The agent makes every tactical decision within those boundaries.
+            </p>
+            <div class="reveal" style="display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); margin-top: var(--content-gap); flex-wrap: wrap; justify-content: center;">
+                <div style="padding: clamp(10px, 1.5vw, 16px) clamp(16px, 2vw, 24px); background: rgba(255,255,255,0.05); border-radius: 8px; text-align: center;">
+                    <div style="font-size: var(--small-size); color: var(--accent); font-weight: 600;">YAML CONFIG</div>
+                    <div style="font-size: var(--small-size); color: var(--text-secondary); margin-top: 4px;">Strategy</div>
+                </div>
+                <div class="arrow-connector">&#8594;</div>
+                <div style="padding: clamp(10px, 1.5vw, 16px) clamp(16px, 2vw, 24px); background: var(--card-bg); border-radius: 8px; text-align: center;">
+                    <div style="font-size: var(--small-size); color: var(--text-on-card); font-weight: 600;">AGENT</div>
+                    <div style="font-size: var(--small-size); color: rgba(17,17,17,0.65); margin-top: 4px;">7-Phase Pipeline</div>
+                </div>
+                <div class="arrow-connector">&#8594;</div>
+                <div style="padding: clamp(10px, 1.5vw, 16px) clamp(16px, 2vw, 24px); background: rgba(255,255,255,0.05); border-radius: 8px; text-align: center;">
+                    <div style="font-size: var(--small-size); color: var(--accent); font-weight: 600;">CAMPAIGNS</div>
+                    <div style="font-size: var(--small-size); color: var(--text-secondary); margin-top: 4px;">Created + Launched</div>
+                </div>
+                <div class="arrow-connector">&#8594;</div>
+                <div style="padding: clamp(10px, 1.5vw, 16px) clamp(16px, 2vw, 24px); background: rgba(255,255,255,0.05); border-radius: 8px; text-align: center;">
+                    <div style="font-size: var(--small-size); color: var(--accent); font-weight: 600;">REPORTS</div>
+                    <div style="font-size: var(--small-size); color: var(--text-secondary); margin-top: 4px;">Decisions + Logs</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 4: ARCHITECTURE (Hero Slide)
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Architecture">
+        <div class="slide-number">04</div>
+        <div class="slide-content" style="align-items: center;">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Architecture</span>
+            <h2 class="reveal" style="text-align: center;">7-Phase Sequential Pipeline</h2>
+            <div class="reveal-scale pipeline" style="margin-top: var(--content-gap);">
+                <div class="pipeline-phase">
+                    <span class="phase-id">0</span>
+                    <span class="phase-name">Capacity Rebalance</span>
+                    <span class="phase-desc">Free send slots</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">1</span>
+                    <span class="phase-name">Audit</span>
+                    <span class="phase-desc">Classify campaigns</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">2</span>
+                    <span class="phase-name">Rank</span>
+                    <span class="phase-desc">Score idle segments</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">D</span>
+                    <span class="phase-name">Ideation</span>
+                    <span class="phase-desc">Select best offers</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">3</span>
+                    <span class="phase-name">Scrape + Enrich</span>
+                    <span class="phase-desc">Acquire leads</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">4</span>
+                    <span class="phase-name">Launch + Activate</span>
+                    <span class="phase-desc">Create + safety gate</span>
+                </div>
+                <div class="pipeline-arrow">&#9660;</div>
+                <div class="pipeline-phase">
+                    <span class="phase-id">5</span>
+                    <span class="phase-name">Report</span>
+                    <span class="phase-desc">Log + notify</span>
+                </div>
+                <div class="loop-indicator">
+                    <span>&#8634;</span>
+                    <span>Intelligence feeds back into the next cycle</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 5: PHASE BREAKDOWN 1 of 2
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Phases 0-2">
+        <div class="slide-number">05</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Phases 0 - 2</span>
+            <h2 class="reveal">Prepare the workspace</h2>
+            <div class="reveal phase-grid cols-3" style="margin-top: var(--content-gap);">
+                <div class="phase-card">
+                    <div class="phase-label">Phase 0</div>
+                    <h3>Capacity Rebalance</h3>
+                    <p>Detects near-complete campaigns consuming send slots with diminishing returns. Pauses them to free capacity. Also catches senders stuck in warmup past their graduation window.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="phase-label">Phase 1</div>
+                    <h3>Audit</h3>
+                    <p>Pulls all campaign data from the email platform. Classifies every campaign into segments and computes workspace health - active campaigns, sender utilization, reply rates, pipeline depth.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="phase-label">Phase 2</div>
+                    <h3>Rank</h3>
+                    <p>Scores every idle segment on five weighted factors: historical reply performance, recency, audience saturation, seasonal relevance, and lead supply. Produces a ranked list of best segments to campaign next.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 6: PHASE BREAKDOWN 2 of 2
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Phases D-5">
+        <div class="slide-number">06</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Phases D - 5</span>
+            <h2 class="reveal">Execute and report</h2>
+            <div class="reveal phase-grid cols-4" style="margin-top: var(--content-gap);">
+                <div class="phase-card">
+                    <div class="phase-label">Phase D</div>
+                    <h3>Ideation</h3>
+                    <p>Selects the best offer for each segment from the client's offer library. Priority ordering + cooldown periods prevent repetitive messaging.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="phase-label">Phase 3</div>
+                    <h3>Scrape + Enrich</h3>
+                    <p>Acquires leads from configured data sources. Optional enrichment layers add verified emails, phone numbers, and company metadata.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="phase-label">Phase 4</div>
+                    <h3>Launch + Activate</h3>
+                    <p>Creates campaigns, uploads leads, attaches senders and schedules. Evaluates activation rules to decide: launch, hold, or require review.</p>
+                </div>
+                <div class="phase-card">
+                    <div class="phase-label">Phase 5</div>
+                    <h3>Report</h3>
+                    <p>Generates structured reports. Creates issues for visibility. Saves cycle logs that feed into future ranking decisions.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 7: MULTI-CLIENT
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Multi-Client">
+        <div class="slide-number">07</div>
+        <div class="slide-content" style="align-items: center;">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Multi-Client</span>
+            <h2 class="reveal" style="text-align: center;">One agent. Many workspaces.</h2>
+            <p class="reveal" style="text-align: center; margin-top: var(--element-gap); max-width: min(80vw, 550px); margin-left: auto; margin-right: auto;">
+                Config-driven per client. A registry with active/inactive flags controls which workspaces the agent processes each cycle.
+            </p>
+            <div class="reveal multi-client-layout" style="margin-top: var(--content-gap);">
+                <div class="client-stack">
+                    <div class="client-block">Client A (active)</div>
+                    <div class="client-block">Client B (active)</div>
+                    <div class="client-block">Client C (active)</div>
+                    <div class="client-block inactive">Client D (paused)</div>
+                </div>
+                <div class="arrow-connector">&#8594;</div>
+                <div class="agent-core">Agent</div>
+                <div class="arrow-connector">&#8594;</div>
+                <div class="output-stack">
+                    <div class="output-block">Campaigns</div>
+                    <div class="output-block">Reports</div>
+                    <div class="output-block">Issues</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 8: SAFETY & GUARDRAILS
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Safety">
+        <div class="slide-number">08</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Safety</span>
+            <h2 class="reveal">Autonomous with rails.</h2>
+            <p class="reveal" style="margin-top: var(--element-gap); margin-bottom: var(--content-gap); max-width: min(85vw, 600px);">
+                An agent with API access to your email platform can do real damage. Every gate exists because of a real failure mode.
+            </p>
+            <ul class="reveal gate-list">
+                <li class="gate-item">
+                    <span class="gate-icon">$</span>
+                    <div>
+                        <span class="gate-name">Budget Gate</span>
+                        <span class="gate-desc">Prevents runaway spend on data acquisition per cycle.</span>
+                    </div>
+                </li>
+                <li class="gate-item">
+                    <span class="gate-icon">&#9888;</span>
+                    <div>
+                        <span class="gate-name">Bounce Gate</span>
+                        <span class="gate-desc">Auto-pauses campaigns that damage sender reputation.</span>
+                    </div>
+                </li>
+                <li class="gate-item">
+                    <span class="gate-icon">#</span>
+                    <div>
+                        <span class="gate-name">Campaign Cap</span>
+                        <span class="gate-desc">Limits launches per cycle to maintain quality.</span>
+                    </div>
+                </li>
+                <li class="gate-item">
+                    <span class="gate-icon">&#8645;</span>
+                    <div>
+                        <span class="gate-name">Activation Engine</span>
+                        <span class="gate-desc">Graduated trust: manual, auto-with-hold, or full auto.</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 9: INTELLIGENCE LOOP
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Intelligence Loop">
+        <div class="slide-number">09</div>
+        <div class="slide-content">
+            <span class="reveal tag" style="margin-bottom: var(--content-gap);">Intelligence</span>
+            <h2 class="reveal">Each cycle learns from the last.</h2>
+            <p class="reveal" style="margin-top: var(--element-gap); margin-bottom: var(--content-gap); max-width: min(85vw, 600px);">
+                Performance data compounds. The agent gets smarter about which segments, offers, and angles perform - without manual analysis.
+            </p>
+            <div class="reveal loop-visual">
+                <div class="loop-step">
+                    <div class="step-marker">1</div>
+                    <div class="step-content">
+                        <h3>Campaign runs. Replies come in.</h3>
+                        <p>Interest rates, bounce rates, and reply sentiment are captured per segment.</p>
+                    </div>
+                </div>
+                <div class="loop-connector"></div>
+                <div class="loop-step">
+                    <div class="step-marker">2</div>
+                    <div class="step-content">
+                        <h3>Phase 5 logs the cycle.</h3>
+                        <p>Every decision, every outcome persisted. What was launched, what was held, why.</p>
+                    </div>
+                </div>
+                <div class="loop-connector"></div>
+                <div class="loop-step">
+                    <div class="step-marker">3</div>
+                    <div class="step-content">
+                        <h3>Phase 2 scores with history.</h3>
+                        <p>Segments that replied well rank higher. Saturated segments drop. Seasonal windows open and close.</p>
+                    </div>
+                </div>
+                <div class="loop-connector"></div>
+                <div class="loop-step">
+                    <div class="step-marker">4</div>
+                    <div class="step-content">
+                        <h3>Phase D avoids repetition.</h3>
+                        <p>Offer cooldowns prevent the same pitch to the same audience. Fresh angles compound.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 10: CTA
+         ============================================ -->
+    <section class="slide grid-bg" aria-label="Call to Action">
+        <div class="slide-number">10</div>
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <h2 class="reveal" style="max-width: min(85vw, 700px);">Want the starter kit?</h2>
+            <p class="reveal" style="margin-top: var(--element-gap); max-width: min(80vw, 550px);">
+                The full architecture docs are open source. We are building a starter kit with config templates, scoring scaffolds, and activation logic to get you running.
+            </p>
+            <div class="reveal" style="margin-top: var(--content-gap);">
+                <a href="https://github.com/Revgrowth1/campaign-agent-blueprint" class="cta-button" target="_blank" rel="noopener">View the Blueprint on GitHub</a>
+            </div>
+            <p class="reveal cta-sub">
+                Architecture docs, config schema, safety philosophy - all open source.
+            </p>
+            <p class="reveal" style="margin-top: var(--content-gap); font-size: var(--small-size); color: rgba(255,255,255,0.25);">
+                Built by RevGrowth
+            </p>
+        </div>
+    </section>
+
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           =========================================== */
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll('.slide');
+                this.currentSlide = 0;
+                this.isNavigating = false;
+                this.touchStartY = 0;
+
+                this.setupIntersectionObserver();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupProgressBar();
+                this.setupNavDots();
+                this.hideHintAfterDelay();
+            }
+
+            /* --- Intersection Observer: triggers .visible class --- */
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            const index = Array.from(this.slides).indexOf(entry.target);
+                            if (index !== -1) {
+                                this.currentSlide = index;
+                                this.updateNavDots();
+                                this.updateProgressBar();
+                            }
+                        }
+                    });
+                }, {
+                    threshold: 0.5
+                });
+
+                this.slides.forEach(slide => observer.observe(slide));
+            }
+
+            /* --- Keyboard navigation --- */
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    switch(e.key) {
+                        case 'ArrowDown':
+                        case 'ArrowRight':
+                        case ' ':
+                        case 'PageDown':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide + 1);
+                            break;
+                        case 'ArrowUp':
+                        case 'ArrowLeft':
+                        case 'PageUp':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide - 1);
+                            break;
+                        case 'Home':
+                            e.preventDefault();
+                            this.goToSlide(0);
+                            break;
+                        case 'End':
+                            e.preventDefault();
+                            this.goToSlide(this.slides.length - 1);
+                            break;
+                    }
+                });
+            }
+
+            /* --- Touch/swipe support --- */
+            setupTouchNav() {
+                document.addEventListener('touchstart', (e) => {
+                    this.touchStartY = e.touches[0].clientY;
+                }, { passive: true });
+
+                document.addEventListener('touchend', (e) => {
+                    const diff = this.touchStartY - e.changedTouches[0].clientY;
+                    if (Math.abs(diff) > 50) {
+                        if (diff > 0) {
+                            this.goToSlide(this.currentSlide + 1);
+                        } else {
+                            this.goToSlide(this.currentSlide - 1);
+                        }
+                    }
+                }, { passive: true });
+            }
+
+            /* --- Progress bar --- */
+            setupProgressBar() {
+                this.progressBar = document.getElementById('progressBar');
+                this.updateProgressBar();
+            }
+
+            updateProgressBar() {
+                if (this.progressBar) {
+                    const progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+                    this.progressBar.style.width = progress + '%';
+                }
+            }
+
+            /* --- Navigation dots --- */
+            setupNavDots() {
+                const navContainer = document.getElementById('navDots');
+                if (!navContainer) return;
+
+                this.slides.forEach((_, i) => {
+                    const dot = document.createElement('button');
+                    dot.classList.add('nav-dot');
+                    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+                    if (i === 0) dot.classList.add('active');
+                    dot.addEventListener('click', () => this.goToSlide(i));
+                    navContainer.appendChild(dot);
+                });
+
+                this.dots = navContainer.querySelectorAll('.nav-dot');
+            }
+
+            updateNavDots() {
+                if (!this.dots) return;
+                this.dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === this.currentSlide);
+                });
+            }
+
+            /* --- Navigate to a specific slide --- */
+            goToSlide(index) {
+                if (index < 0 || index >= this.slides.length || this.isNavigating) return;
+                this.isNavigating = true;
+                this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                setTimeout(() => { this.isNavigating = false; }, 600);
+            }
+
+            /* --- Hide keyboard hint after first interaction --- */
+            hideHintAfterDelay() {
+                const hint = document.getElementById('keyboardHint');
+                if (!hint) return;
+                setTimeout(() => hint.classList.add('hidden'), 5000);
+                ['keydown', 'touchstart', 'wheel'].forEach(event => {
+                    document.addEventListener(event, () => hint.classList.add('hidden'), { once: true });
+                });
+            }
+        }
+
+        /* Initialize on DOM ready */
+        document.addEventListener('DOMContentLoaded', () => {
+            new SlidePresentation();
+        });
+    </script>
+</body>
+</html>
