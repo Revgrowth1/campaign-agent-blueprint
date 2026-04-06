@@ -29,11 +29,13 @@ safety:
 
 scoring:
   weights:
-    interest_rate: 0.35
-    recency: 0.25
-    saturation: 0.20
-    seasonality: 0.10
-    list_availability: 0.10
+    # Five factors, weighted by predictive value.
+    # Calibrate based on your own campaign data.
+    interest_rate: ...
+    recency: ...
+    saturation: ...
+    seasonality: ...
+    list_availability: ...
   recency_max_days: 90
 
 enrichment:
@@ -44,9 +46,11 @@ enrichment:
 activation:
   mode: manual
   hold_hours: 24
-  min_prior_campaigns: 1
-  min_interest_rate: 0.005
-  bounce_ceiling: 0.05
+  # Gate thresholds - tune to your sender reputation
+  # and historical performance data.
+  min_prior_campaigns: ...
+  min_interest_rate: ...
+  bounce_ceiling: ...
   require_enrichment: true
 
 capacity:
@@ -257,17 +261,7 @@ Three modes control what happens after a campaign is created:
 
 - **`auto`** - Same safety gate evaluation, but no hold window. Campaigns that pass all gates begin sending immediately. Reserved for mature clients with proven sender reputation and consistent performance history.
 
-The progression is intentional: `manual` -> `auto_with_hold` -> `auto`. Trust is earned through data. The activation config in defaults.yaml also includes secondary gates:
-
-```yaml
-activation:
-  min_prior_campaigns: 1     # Must have at least 1 completed campaign
-  min_interest_rate: 0.005   # Historical segment interest rate floor
-  bounce_ceiling: 0.05       # Bounce rate must be below this
-  require_enrichment: true   # Leads must be email-verified
-```
-
-All of these must pass before auto-activation proceeds. Any single failure triggers a hold or manual review.
+The progression is intentional: `manual` -> `auto_with_hold` -> `auto`. Trust is earned through data. The activation config in defaults.yaml also includes secondary gates covering minimum campaign history, interest rate floors, bounce rate ceilings, and enrichment requirements. All gates must pass before auto-activation proceeds. Any single failure triggers a hold or manual review.
 
 ### Safety Overrides
 
