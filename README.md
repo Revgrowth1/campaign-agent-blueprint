@@ -73,7 +73,7 @@ Sharing the design helps others think about autonomous campaign operations as a 
 
 The implementation details - scoring algorithms, activation logic, the offer engine, enrichment orchestration - remain proprietary. This repo is the architectural thinking, not the production code.
 
-**Want early access to the starter kit?** [Join the waitlist](WAITLIST_URL)
+**Want early access to the starter kit?** Star this repo and watch for updates.
 
 ## Documentation
 
@@ -86,7 +86,7 @@ The implementation details - scoring algorithms, activation logic, the offer eng
 
 ## Visual Walkthrough
 
-See the [visual architecture walkthrough](VERCEL_URL) for an interactive version.
+See the [visual architecture walkthrough](https://slides-kappa-rosy.vercel.app) for an interactive version.
 
 ## License
 
