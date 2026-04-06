@@ -1,0 +1,135 @@
+# ===========================================
+# CLIENT CONFIG: B2B SaaS / Mid-Market
+# ===========================================
+# Template for agencies targeting B2B companies, SaaS, or mid-market.
+# Examples: marketing agencies, HR tech, fintech, logistics, etc.
+#
+# Lead source: Company search API (LinkedIn-based or database)
+# Segments: Defined by industry vertical + company size + persona
+# Enrichment: Email finding + verification
+#
+# Copy this file, rename to your client slug, and customize.
+
+client:
+  name: "Client Name"
+  slug: "client-slug"
+  emailbison_workspace: "client-workspace"
+  linear_project_id: "..."
+
+# --- Lead Sources ---
+# B2B = company/people database is the primary source.
+# Fallback to a secondary provider if primary returns insufficient results.
+lead_sources:
+  primary: company_search
+  fallback: linkedin_enrichment
+  company_search:
+    min_employees: 50
+    max_employees: 5000
+    countries: ["US"]
+    exclude_industries: ["government", "education", "nonprofit"]
+  linkedin_enrichment:
+    titles: ["VP of Marketing", "Head of Growth", "Director of Sales"]
+    seniority: ["director", "vp", "c-suite"]
+
+# --- Segments ---
+# B2B segments are typically industry + persona combinations.
+# More specific segments outperform broad ones.
+segments:
+  - name: "Marketing Agencies"
+    query: "marketing agency"
+    seasonality: "year-round"
+    approved_angles: ["efficiency_play", "competitive_edge"]
+    employee_range: "50-500"
+    titles: ["CEO", "Founder", "Head of Operations"]
+
+  - name: "HR Tech Companies"
+    query: "human resources technology"
+    seasonality: "q1"                       # Budget season
+    approved_angles: ["efficiency_play", "integration_angle"]
+    employee_range: "100-2000"
+    titles: ["VP of Engineering", "CTO", "Head of Product"]
+
+  - name: "E-commerce Brands"
+    query: "ecommerce direct to consumer"
+    seasonality: "q3-q4"                    # Pre-holiday ramp
+    approved_angles: ["seasonal_urgency", "competitive_edge"]
+    employee_range: "50-1000"
+    titles: ["VP of Marketing", "Head of Growth", "CMO"]
+
+# --- Segment Rules ---
+segment_rules:
+  - keywords: ["agency", "marketing agency", "digital agency"]
+    segment: "Marketing Agencies"
+  - keywords: ["hr tech", "human resources", "hris", "payroll"]
+    segment: "HR Tech Companies"
+  - keywords: ["ecommerce", "e-commerce", "dtc", "shopify"]
+    segment: "E-commerce Brands"
+
+# --- Offers ---
+offers:
+  - id: efficiency_play
+    name: "Operational Efficiency"
+    segments: ["Marketing Agencies", "HR Tech Companies"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "scaling past 50 people means the processes that got you here start breaking - things fall through cracks, teams duplicate work, decisions slow down"
+      SEGMENT_HOOK: "a system that gives your team back the hours they're losing to operational friction"
+    cta: "demo"
+    priority: 1
+    last_used: null
+
+  - id: competitive_edge
+    name: "Competitive Intelligence"
+    segments: ["Marketing Agencies", "E-commerce Brands"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "your competitors are investing in systems that let them move faster with fewer people - the gap compounds every quarter"
+      SEGMENT_HOOK: "seeing exactly what your competitors are doing and where the gaps are before they close them"
+    cta: "demo"
+    priority: 2
+    last_used: null
+
+  - id: integration_angle
+    name: "Integration & Workflow"
+    segments: ["HR Tech Companies"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "your team uses 12 tools that don't talk to each other - every integration gap creates manual work that scales linearly with headcount"
+      SEGMENT_HOOK: "connecting your stack so data flows without your team being the glue"
+    cta: "demo"
+    priority: 2
+    last_used: null
+
+  - id: seasonal_urgency
+    name: "Holiday Preparation"
+    segments: ["E-commerce Brands"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "Q4 revenue depends on decisions made in Q3 - the brands that lock in their stack and campaigns by September win the holiday season"
+      SEGMENT_HOOK: "getting your Q4 infrastructure locked before your competitors do"
+    cta: "free_assessment"
+    priority: 1
+    last_used: null
+
+# --- Messaging ---
+messaging:
+  sender_personas:
+    - name: "Your Name"
+      role: "Partnerships Lead"
+  max_sequence_steps: 2
+  cta: "demo"
+  campaign_name_template: "{client} v{version} | {angle} | {segment}"
+
+# --- Activation ---
+# B2B campaigns often need more review (higher stakes per lead).
+# Start manual, move to auto_with_hold after proven performance.
+activation:
+  mode: manual
+
+# --- Safety ---
+# B2B leads are more expensive to acquire.
+# Higher budget, lower campaign cap to maintain quality.
+safety:
+  max_budget_per_run: 75
+  max_campaigns_per_cycle: 2
+  bounce_ceiling: 0.03                      # Tighter bounce control for B2B domains

@@ -1,0 +1,77 @@
+# ===========================================
+# DEFAULTS.YAML - Global Agent Configuration
+# ===========================================
+# Every client inherits these settings.
+# Client configs override specific sections.
+# Keep this file conservative - loosen per-client as trust builds.
+
+# --- Safety Gates ---
+# These prevent the agent from doing damage.
+# Start strict. Loosen only after seeing clean data.
+safety:
+  max_budget_per_run: 50          # Max $ spent on data acquisition per cycle
+  min_list_size: 500              # Don't launch with fewer verified leads than this
+  max_campaigns_per_cycle: 3      # Limit launches to maintain monitoring quality
+  bounce_ceiling: 0.05            # Auto-pause if bounce rate exceeds 5%
+  min_days_idle: 30               # Segment must be idle this long before re-campaigning
+  email_verification: true        # Require verified emails before launch
+
+# --- Segment Scoring ---
+# Weights must sum to 1.0. Adjust based on what predicts
+# success in YOUR campaigns. These are starting points.
+scoring:
+  weights:
+    interest_rate: 0.30           # Historical reply/interest performance
+    recency: 0.25                 # How long since this segment was last campaigned
+    saturation: 0.20              # What % of the available audience has been reached
+    seasonality: 0.15             # Is this segment in-season right now?
+    list_availability: 0.10       # Do we have enough leads ready to go?
+  recency_max_days: 90            # Segments idle longer than this get max recency score
+
+# --- Seasonality Map ---
+# Maps season labels to month ranges.
+# Segments reference these labels in their config.
+seasonality_map:
+  year-round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  q1: [1, 2, 3]
+  q2: [4, 5, 6]
+  q3: [7, 8, 9]
+  q4: [10, 11, 12]
+  q1-q2: [1, 2, 3, 4, 5, 6]
+  q2-q3: [4, 5, 6, 7, 8, 9]
+  q3-q4: [7, 8, 9, 10, 11, 12]
+  summer: [5, 6, 7, 8]
+  winter: [11, 12, 1, 2]
+
+# --- Enrichment ---
+# Controls whether the agent enriches leads with verified emails.
+# Disable by default - enable per-client when data sources need it.
+enrichment:
+  enabled: false
+  max_cost_per_segment: 25        # Cap enrichment spend per segment
+  skip_if_emails_present: true    # Don't re-enrich leads that already have emails
+
+# --- Activation ---
+# Controls what happens after the agent creates a campaign.
+# Default to manual - require human review for all new clients.
+activation:
+  mode: manual                    # manual | auto_with_hold | auto
+  hold_hours: 24                  # Hours to wait before sends begin (auto_with_hold)
+  min_prior_campaigns: 1          # Must have N completed campaigns before auto-activation
+  min_interest_rate: 0.005        # Historical interest rate floor for the segment
+  bounce_ceiling: 0.05            # Bounce rate must be below this to auto-activate
+  require_enrichment: true        # Leads must be email-verified for auto-activation
+
+# --- Capacity ---
+# Controls Phase 0 behavior (freeing send slots).
+capacity:
+  completion_threshold: 0.95      # Campaigns above this % complete get paused
+  warning_threshold: 0.90         # Flag campaigns approaching completion
+  warmup_max_age_days: 14         # Senders in warmup longer than this are flagged
+  min_sends_for_completion: 100   # Minimum sends before a campaign counts as "complete"
+
+# --- Offer Cooldowns ---
+# Prevents the same offer from being sent to the same segment
+# too frequently. Protects audience from repetitive messaging.
+offers:
+  cooldown_days: 14               # Days before an offer can be reused on a segment

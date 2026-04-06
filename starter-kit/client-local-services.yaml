@@ -1,0 +1,119 @@
+# ===========================================
+# CLIENT CONFIG: Local Services Business
+# ===========================================
+# Template for agencies targeting local/SMB service businesses.
+# Examples: HVAC, plumbing, landscaping, dental, legal, etc.
+#
+# Lead source: Google Maps (local business scraping)
+# Segments: Defined by business type + geography
+# Enrichment: Owner finding + email verification
+#
+# Copy this file, rename to your client slug, and customize.
+
+client:
+  name: "Client Name"
+  slug: "client-slug"                      # Lowercase, no spaces, used for file paths
+  emailbison_workspace: "client-workspace"  # Your email platform workspace name
+  linear_project_id: "..."                  # Project management issue tracker ID
+
+# --- Lead Sources ---
+# Local services = Google Maps is the primary source.
+# The agent scrapes by zip code to get comprehensive coverage.
+lead_sources:
+  primary: google_maps
+  fallback: null                            # No fallback - Google Maps is sufficient
+  google_maps:
+    zip_mode: true                          # Scrape by zip code for geographic coverage
+    max_results_per_zip: 20                 # Cap per zip to avoid duplicates
+    enrich_owners: true                     # Find business owner names + emails
+
+# --- Segments ---
+# Define each vertical you're campaigning for this client.
+# Keep segments specific - "HVAC" is better than "home services."
+segments:
+  - name: "HVAC Contractors"
+    query: "hvac contractor"                # Google Maps search query
+    seasonality: "year-round"               # When this segment is eligible
+    approved_angles: ["service_growth", "review_generation"]
+    employee_range: "5-50"                  # Target company size
+
+  - name: "Plumbing Companies"
+    query: "plumbing company"
+    seasonality: "year-round"
+    approved_angles: ["service_growth", "review_generation"]
+    employee_range: "5-50"
+
+  - name: "Landscaping Services"
+    query: "landscaping company"
+    seasonality: "q2-q3"                    # Peak season only
+    approved_angles: ["seasonal_push", "service_growth"]
+    employee_range: "5-30"
+
+# --- Segment Rules ---
+# Maps campaign names back to segments during audit.
+# Keywords are matched against campaign names (case-insensitive).
+segment_rules:
+  - keywords: ["hvac", "heating", "cooling", "air conditioning"]
+    segment: "HVAC Contractors"
+  - keywords: ["plumb", "plumbing", "drain"]
+    segment: "Plumbing Companies"
+  - keywords: ["landscape", "landscaping", "lawn"]
+    segment: "Landscaping Services"
+
+# --- Offers ---
+# Pre-approved messaging angles. Each offer targets specific segments.
+# Priority determines selection order (1 = highest priority).
+# Cooldown prevents the same pitch from being reused too quickly.
+offers:
+  - id: service_growth
+    name: "Grow Your Service Business"
+    segments: ["HVAC Contractors", "Plumbing Companies", "Landscaping Services"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "most service businesses rely on word of mouth and referrals, which means growth is unpredictable"
+      SEGMENT_HOOK: "a system that fills your calendar with qualified service calls from homeowners in your area"
+    cta: "demo"
+    priority: 1
+    last_used: null
+
+  - id: review_generation
+    name: "Review Generation Angle"
+    segments: ["HVAC Contractors", "Plumbing Companies"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "homeowners check reviews before calling - businesses with fewer than 50 Google reviews lose jobs to competitors"
+      SEGMENT_HOOK: "an automated system that turns every completed job into a 5-star review"
+    cta: "demo"
+    priority: 2
+    last_used: null
+
+  - id: seasonal_push
+    name: "Peak Season Preparation"
+    segments: ["Landscaping Services"]
+    sequence: default
+    variables:
+      SEGMENT_SITUATION: "spring is when homeowners make landscaping decisions - the companies that book up first win the season"
+      SEGMENT_HOOK: "filling your spring calendar before your competitors do"
+    cta: "free_assessment"
+    priority: 1
+    last_used: null
+
+# --- Messaging ---
+messaging:
+  sender_personas:
+    - name: "Your Name"
+      role: "Growth Partner"
+  max_sequence_steps: 2                     # Max emails in a sequence (keep short)
+  cta: "demo"
+  campaign_name_template: "{client} v{version} | {angle} | {segment}"
+
+# --- Activation Override ---
+# Start with manual. Move to auto_with_hold after 2-3 successful campaigns.
+activation:
+  mode: manual
+
+# --- Safety Override ---
+# Conservative defaults for new client. Adjust after first cycle.
+safety:
+  max_budget_per_run: 30
+  max_campaigns_per_cycle: 3
